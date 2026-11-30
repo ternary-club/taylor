@@ -12,7 +12,7 @@
 typedef enum { TC_RUNNING, TC_EXITED, TC_FAULTED } tc_mode;
 
 typedef struct {
-    int service;
+    int64_t service;
     int64_t a, b, c;
     int64_t result, error;
 } tc_event;
@@ -51,6 +51,7 @@ int tc_machine_init(tc_machine *m, int64_t memory_trytes, int64_t budget);
 void tc_machine_free(tc_machine *m);
 void tc_machine_step(tc_machine *m);
 void tc_machine_run(tc_machine *m);
+void tc_host_call(tc_machine *m, int64_t service, int64_t next);
 
 int64_t tc_mem_read(const tc_machine *m, int64_t address, int trytes, int *bad);
 void tc_mem_write(tc_machine *m, int64_t address, int trytes, int64_t value);

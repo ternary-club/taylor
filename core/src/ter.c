@@ -67,8 +67,7 @@ void tc_program_free(tc_program *program) {
     memset(program, 0, sizeof *program);
 }
 
-tc_ter_status tc_ter_decode(const uint8_t *bytes, size_t length, tc_program *program) {
-    memset(program, 0, sizeof *program);
+static tc_ter_status decode(const uint8_t *bytes, size_t length, tc_program *program) {
     if (length < HEADER_BYTES + 4) return TC_TER_TRUNCATED;
     if (memcmp(bytes, "TERN", 4) != 0) return TC_TER_BAD_MAGIC;
     if (tc_crc32(bytes, length - 4) != (uint32_t)get_u(bytes + length - 4, 4)) return TC_TER_BAD_CRC;
@@ -94,7 +93,8 @@ tc_ter_status tc_ter_decode(const uint8_t *bytes, size_t length, tc_program *pro
         uint64_t size = get_u(e + 24, 8);
         if (size > body - offset) return TC_TER_TRUNCATED;
         if (s->kind == TC_SEG_LOAD) {
-            if (s->trytes < 0 || payload_bytes(s->trytes) != size) return TC_TER_TRUNCATED;
+            if (s->trytes < 0 || (uint64_t)s->trytes > size * 4 / TC_TRYTE + 1 || payload_bytes(s->trytes) != size)
+                return TC_TER_TRUNCATED;
             s->data = malloc((size_t)(s->trytes ? s->trytes : 1) * sizeof *s->data);
             if (!s->data) return TC_TER_NO_MEMORY;
             unpack(bytes + offset, s->trytes, s->data);
@@ -108,6 +108,13 @@ tc_ter_status tc_ter_decode(const uint8_t *bytes, size_t length, tc_program *pro
         offset += size;
     }
     return offset == body ? TC_TER_OK : TC_TER_TRUNCATED;
+}
+
+tc_ter_status tc_ter_decode(const uint8_t *bytes, size_t length, tc_program *program) {
+    memset(program, 0, sizeof *program);
+    tc_ter_status status = decode(bytes, length, program);
+    if (status != TC_TER_OK) tc_program_free(program);
+    return status;
 }
 
 uint8_t *tc_ter_encode(const tc_program *program, size_t *length) {

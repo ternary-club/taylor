@@ -109,6 +109,16 @@ and `3a` holds the result (`0` if the service has none). On failure `3a` is `0` 
 negative error code. `s` follows `3b`. Services and error codes are listed in `isa.json`. A host may deny
 services (files, typically) with error `-2`. Denial is never a fault.
 
+`READ_CHAR` and `READ_INT` results are wrapped to a word like every register write. `READ_INT` reads an
+optional sign and decimal digits, so a number wider than a word arrives as its balanced residue modulo
+`3^27`.
+
+File services check their arguments in this order: a denied service returns `-2` and reads nothing; a
+negative length or a range outside memory returns `-4`; then the machine reads the range (the path of
+`OPEN`, the buffer of `WRITE`), and an invalid tryte in it is the `BADTRIT` fault; then a path tryte that
+isn't a positive code point, or a `WRITE` byte outside `0` to `255`, returns `-4`; only then does the host
+act. A `SYS` that faults produces no event.
+
 Characters are Unicode scalar values. Files move one byte per tryte (values `0` to `255`).
 
 **Conformance observation.** Every `SYS` produces one event `(service, 3a, 3b, 3c, result, error)`, in
@@ -166,4 +176,6 @@ quint run spec/taylor.qnt --invariant invariants --max-samples 20000 --max-steps
 `quint run` explores random well-formed programs. Each `witnessNo...` property must be violated by some
 run (`quint run --invariant witnessNoExit`, and so on), which shows that exits, every fault and host events
 are reachable, so the invariants don't pass vacuously. The model uses a small memory (81 or 243 trytes)
-and a model host that denies file services and feeds a fixed input list. Those are its bounds.
+and a model host that feeds a fixed input list and either denies file services (random runs) or allows
+them over an empty file system, where `OPEN` fails with `-5` and every handle is unknown (`-4`). Random
+runs start with one invalid tryte somewhere in the program image in some runs. Those are its bounds.

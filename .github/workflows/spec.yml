@@ -24,8 +24,8 @@ jobs:
         run: quint run spec/taylor.qnt --invariant invariants --max-samples 20000 --max-steps 32
       - name: Every outcome is reachable
         run: |
-          for w in witnessNoExit witnessNoIllegal witnessNoDivZero witnessNoStack witnessNoMemory witnessNoBudget witnessNoHostEvent; do
-            if quint run spec/taylor.qnt --invariant "$w" --max-samples 20000 --max-steps 32 >/dev/null; then
+          for w in witnessNoExit witnessNoIllegal witnessNoBadTrit witnessNoDivZero witnessNoStack witnessNoMemory witnessNoBudget witnessNoHostEvent; do
+            if ! quint run spec/taylor.qnt --invariant "$w" --max-samples 20000 --max-steps 32 2>&1 | grep -q "Invariant violated"; then
               echo "$w was never violated: outcome unreachable"; exit 1
             fi
           done

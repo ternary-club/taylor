@@ -65,6 +65,7 @@ module taylor {
   pure val E_DENIED = -2
   pure val E_UNKNOWN = -3
   pure val E_BADARG = -4
+  pure val E_IO = -5
 
   type Event = { service: int, a: int, b: int, c: int, result: int, error: int }
 
@@ -77,6 +78,7 @@ module taylor {
     v: int,
     mem: int -> int,
     bad: Set[int],
+    files: bool,
     size: int,
     limit: int,
     mode: str,
@@ -229,7 +231,24 @@ module taylor {
       or FORMAT_RS.contains(op) or FORMAT_M.contains(op) or FORMAT_J.contains(op) or FORMAT_BT.contains(op)
       or FORMAT_B3.contains(op) or FORMAT_S.contains(op)
 
-  pure def hostCall(m: Machine, service: int, nextIp: int): Machine = {
+  pure def argsReadInvalidTryte(m: Machine, service: int, a: int, b: int, c: int): bool =
+    m.files and (
+      (service == 5 and b >= 0 and inMemory(m, a, b) and badIn(m, a, b))
+      or (service == 7 and c >= 0 and inMemory(m, b, c) and badIn(m, b, c)))
+
+  pure def fileError(m: Machine, service: int, a: int, b: int, c: int): int =
+    if (not(m.files)) E_DENIED
+    else if (service == 5)
+      if (b < 0 or not(inMemory(m, a, b))) E_BADARG
+      else if (0.to(b - 1).exists(i => cell(m, a + i) <= 0)) E_BADARG
+      else E_IO
+    else E_BADARG
+
+  pure def hostCall(m: Machine, service: int, nextIp: int): Machine =
+    if (argsReadInvalidTryte(m, service, m.regs[0], m.regs[1], m.regs[2])) faulted(m, BADTRIT)
+    else serve(m, service, nextIp)
+
+  pure def serve(m: Machine, service: int, nextIp: int): Machine = {
     val a = m.regs[0]
     val b = m.regs[1]
     val c = m.regs[2]
@@ -239,8 +258,8 @@ module taylor {
       else if (service == 2) { result: 0, error: if (a >= 0 and a <= 1114111 and not(a >= 55296 and a <= 57343)) 0 else E_BADARG, input: m.input }
       else if (service == 3 or service == 4)
         if (m.input.length() == 0) { result: 0, error: E_EOF, input: m.input }
-        else { result: m.input[0], error: 0, input: m.input.slice(1, m.input.length()) }
-      else if (service >= 5 and service <= 8) { result: 0, error: E_DENIED, input: m.input }
+        else { result: wrap(m.input[0], WORD), error: 0, input: m.input.slice(1, m.input.length()) }
+      else if (service >= 5 and service <= 8) { result: 0, error: fileError(m, service, a, b, c), input: m.input }
       else if (service == 9) { result: m.steps, error: 0, input: m.input }
       else { result: 0, error: E_UNKNOWN, input: m.input }
     val ev = { service: service, a: a, b: b, c: c, result: outcome.result, error: outcome.error }
@@ -392,6 +411,7 @@ module taylor {
       v: 0,
       mem: image,
       bad: Set(),
+      files: false,
       size: memSize,
       limit: 3 * program.length(),
       mode: "run",
@@ -449,10 +469,12 @@ module taylor {
     nondet imms = 0.to(SLOT_COUNT - 1).setOfMaps((-9).to(9)).oneOf()
     nondet seed = (-30).to(30).oneOf()
     nondet garbage = (-1).to(1).oneOf()
+    nondet poison = 0.to(199).oneOf()
     val body = 0.to(SLOT_COUNT - 1).fold([encode(12, regField(0, 3), 0, 0, seed)], (acc, i) =>
       acc.append(build(ops.get(i), as.get(i), bs.get(i), cs.get(i), 3 * imms.get(i))))
     val program = body.append(if (garbage == 1) encode(0, 0, 0, 0, 0) else encode(2, 0, 0, 0, 0))
-    val m0 = load(program, SIZE, 30, [65, -7])
+    val loaded = load(program, SIZE, 30, [65, 7625597484990, -7])
+    val m0 = if (poison < loaded.limit) loaded.with("bad", Set(poison)) else loaded
     all { machine' = m0, previous' = m0 }
   }
 
@@ -477,5 +499,6 @@ module taylor {
   val witnessNoStack = machine.fault != STACK
   val witnessNoMemory = machine.fault != MEMORY
   val witnessNoBudget = machine.fault != BUDGET
+  val witnessNoBadTrit = machine.fault != BADTRIT
   val witnessNoHostEvent = machine.events.length() == 0
 }

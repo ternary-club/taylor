@@ -16,6 +16,7 @@
 
 typedef struct {
     FILE *events;
+    const char *file_root;
     FILE *files[MAX_FILES];
     int pending;
     int64_t *values;
@@ -32,7 +33,7 @@ static int on_read_value(void *ctx, int64_t *value) {
 static void on_event(void *ctx, const tc_event *e) {
     host_state *h = ctx;
     if (!h->events) return;
-    fprintf(h->events, "{\"service\":%d,\"a\":%lld,\"b\":%lld,\"c\":%lld,\"result\":%lld,\"error\":%lld}\n", e->service,
+    fprintf(h->events, "{\"service\":%lld,\"a\":%lld,\"b\":%lld,\"c\":%lld,\"result\":%lld,\"error\":%lld}\n", (long long)e->service,
             (long long)e->a, (long long)e->b, (long long)e->c, (long long)e->result, (long long)e->error);
 }
 
@@ -78,7 +79,7 @@ static int on_read_int(void *ctx, int64_t *value) {
     if (c < '0' || c > '9') return -1;
     int64_t v = 0;
     while (c >= '0' && c <= '9') {
-        v = v * 10 + (c - '0');
+        v = tc_wrap(v * 10 + (c - '0'), TC_WORD);
         c = next_byte(h);
     }
     h->pending = c;
@@ -86,9 +87,26 @@ static int on_read_int(void *ctx, int64_t *value) {
     return 0;
 }
 
+static int escapes_root(const char *path) {
+    if (path[0] == '/' || path[0] == '\\' || strchr(path, ':')) return 1;
+    for (const char *p = path; *p;) {
+        size_t n = strcspn(p, "/\\");
+        if (n == 2 && p[0] == '.' && p[1] == '.') return 1;
+        p += n;
+        if (*p) p++;
+    }
+    return 0;
+}
+
 static int64_t on_open(void *ctx, const char *path, int mode) {
     host_state *h = ctx;
     if (mode != 0 && mode != 1) return -4;
+    char rooted[4400];
+    if (h->file_root) {
+        if (escapes_root(path)) return -4;
+        snprintf(rooted, sizeof rooted, "%s/%s", h->file_root, path);
+        path = rooted;
+    }
     for (int i = 0; i < MAX_FILES; i++)
         if (!h->files[i]) {
             h->files[i] = fopen(path, mode ? "wb" : "rb");
@@ -147,12 +165,32 @@ static FILE *open_output(const char *path) { return strcmp(path, "-") == 0 ? std
 
 static void usage(void) {
     fputs(
-        "usage: taylor run PROGRAM.ter [--budget N] [--memory TRYTES] [--allow-files]\n"
+        "usage: taylor run PROGRAM.ter [--budget N] [--memory TRYTES] [--allow-files] [--file-root DIR]\n"
         "                  [--events FILE] [--trace FILE] [--dump FILE] [--dump-memory ADDR:COUNT]\n"
         "                  [--input-values V,V,...]\n"
         "       taylor disasm PROGRAM.ter\n"
         "FILE may be - for standard error.\n",
         stderr);
+}
+
+static int parse_values(const char *text, host_state *h) {
+    size_t capacity = 0;
+    for (const char *p = text; *p;) {
+        int negative = *p == '-';
+        p += negative;
+        if (*p < '0' || *p > '9') return -1;
+        int64_t v = 0;
+        while (*p >= '0' && *p <= '9') v = tc_wrap(v * 10 + (*p++ - '0'), TC_WORD);
+        if (*p == ',' && !*++p) return -1;
+        if (*p == '-' && p[-1] != ',') return -1;
+        if ((size_t)h->value_count == capacity) {
+            int64_t *grown = realloc(h->values, sizeof *h->values * (capacity = capacity * 2 + 16));
+            if (!grown) return -1;
+            h->values = grown;
+        }
+        h->values[h->value_count++] = negative ? -v : v;
+    }
+    return 0;
 }
 
 static int disasm(const tc_program *p) {
@@ -180,7 +218,7 @@ int main(int argc, char **argv) {
     }
     int64_t budget = 100000000, memory = TC_DEFAULT_MEMORY, dump_addr = 0, dump_count = 0;
     int allow_files = 0;
-    const char *trace_path = 0, *dump_path = 0, *events_path = 0, *input_values = 0;
+    const char *trace_path = 0, *dump_path = 0, *events_path = 0, *input_values = 0, *file_root = 0;
     for (int i = 3; i < argc; i++) {
         const char *a = argv[i];
         const char *v = i + 1 < argc ? argv[i + 1] : 0;
@@ -198,6 +236,8 @@ int main(int argc, char **argv) {
             events_path = argv[++i];
         else if (v && strcmp(a, "--input-values") == 0)
             input_values = argv[++i];
+        else if (v && strcmp(a, "--file-root") == 0)
+            file_root = argv[++i];
         else if (v && strcmp(a, "--dump-memory") == 0) {
             if (sscanf(argv[++i], "%lld:%lld", (long long *)&dump_addr, (long long *)&dump_count) != 2) {
                 usage();
@@ -208,7 +248,11 @@ int main(int argc, char **argv) {
             return EXIT_USAGE;
         }
     }
-    if (memory < 1 || budget < 0) {
+    host_state host = {0};
+    host.pending = -1;
+    host.file_root = file_root;
+    if (memory < 1 || budget < 0 || (input_values && parse_values(input_values, &host) != 0)) {
+        free(host.values);
         usage();
         return EXIT_USAGE;
     }
@@ -240,21 +284,12 @@ int main(int argc, char **argv) {
         fprintf(stderr, "taylor: %s\n", tc_ter_status_text(status));
         return EXIT_LOAD;
     }
-    host_state host = {0};
-    host.pending = -1;
     if (events_path && !(host.events = open_output(events_path))) {
         fprintf(stderr, "taylor: cannot write %s\n", events_path);
         return EXIT_USAGE;
     }
     m.host = (tc_host){&host, on_event, on_read_char, on_read_int, on_write, 0, 0, 0, 0};
     if (input_values) {
-        host.values = malloc(sizeof *host.values * (strlen(input_values) / 2 + 2));
-        for (const char *p = input_values; *p;) {
-            char *end;
-            host.values[host.value_count++] = strtoll(p, &end, 10);
-            p = *end == ',' ? end + 1 : end;
-            if (end == p && *p) break;
-        }
         m.host.read_char = on_read_value;
         m.host.read_int = on_read_value;
     }

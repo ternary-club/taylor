@@ -40,6 +40,7 @@ Implementation conformance (needs a TERRYC build next to this checkout, or `TERR
 python3 tests/model_replay.py 2000     # random model traces replayed on TAYLOR, step by step
 python3 tests/conformance.py           # the conformance corpus on TAYLOR
 python3 tests/model_fixtures.py        # the same corpus on the Quint model
+python3 tests/cli.py                   # CLI flags, host input, file access and the .ter loader
 ```
 
 Conformance expectations in `conformance/*.json` are written from the contract, never recorded from an

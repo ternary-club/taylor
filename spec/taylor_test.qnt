@@ -169,6 +169,44 @@ module taylor_test {
   }
 
   run filesDeniedByModelHostTest = assert(exec([encode(3, 0, 0, 0, 5)].concat(HALT_W), []).regs[1] == E_DENIED)
+  run readIntWrapsToAWordTest = {
+    val m = exec([encode(3, 0, 0, 0, 4), encode(3, 0, 0, 0, 3)].concat(HALT_W), [7625597484990, -7625597484990])
+    assert(m.regs[0] == -3 and m.events[0].result == 3 and m.events[1].result == -3)
+  }
+
+  pure def withFiles(program: List[int], data: List[int], bad: Set[int]): Machine = {
+    val m0 = load(program, 243, 400, [])
+    val m1 = data.indices().fold(m0, (acc, i) => acc.with("mem", acc.mem.put(60 + i, data[i])))
+    runFor(m1.with("files", true).with("bad", bad), 410)
+  }
+
+  pure def callWith(a: int, b: int, c: int, service: int): List[int] =
+    ldi(0, 3, a).concat(ldi(1, 3, b)).concat(ldi(2, 3, c)).concat([encode(3, 0, 0, 0, service)]).concat(HALT_W)
+
+  run openReadingAnInvalidTryteFaultsTest = {
+    val m = withFiles(callWith(60, 2, 0, 5), [97, 98], Set(61))
+    assert(m.fault == BADTRIT and m.events == [] and m.ip == 9 and m.regs[1] == 2)
+  }
+
+  run writeReadingAnInvalidTryteFaultsTest = {
+    val m = withFiles(callWith(0, 60, 3, 7), [65, 66, 67], Set(62))
+    assert(m.fault == BADTRIT and m.events == [] and m.ip == 9)
+  }
+
+  run deniedOpenReadsNothingTest = {
+    val m0 = load(callWith(60, 2, 0, 5), 243, 400, [])
+    val m = runFor(m0.with("bad", Set(61)), 410)
+    assert(m.mode == "exit" and m.events[0].error == E_DENIED)
+  }
+
+  run openArgumentsAreCheckedBeforeTheHostTest = assert(and {
+    withFiles(callWith(240, 9, 0, 5), [], Set()).events[0].error == E_BADARG,
+    withFiles(callWith(60, 2, 0, 5), [97, 0], Set()).events[0].error == E_BADARG,
+    withFiles(callWith(60, 2, 0, 5), [97, 98], Set()).events[0].error == E_IO,
+    withFiles(callWith(0, 60, 2, 7), [65, 256], Set()).events[0].error == E_BADARG,
+    withFiles(callWith(0, 60, -1, 6), [], Set()).events[0].error == E_BADARG,
+  })
+
   run unknownServiceIsAnErrorTest = assert(exec([encode(3, 0, 0, 0, 77)].concat(HALT_W), []).regs[1] == E_UNKNOWN)
 
   run exitCarriesStatusTest = {

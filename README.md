@@ -18,7 +18,7 @@ like when every digit has three states instead of two.
 **Running programs**
 - Runs `.ter` programs with configurable memory, instruction budget and host access.
 - Step traces, final-state dumps and a disassembler for learning and debugging.
-- Console input and output, and file access when you allow it.
+- Console input and output, and file access when you allow it, optionally confined to one directory.
 
 **Specified and verified**
 - A complete machine contract with an executable formal model.

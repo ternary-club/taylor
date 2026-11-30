@@ -3,3 +3,4 @@ build/
 *.o
 *.ter
 !tests/**/*.ter
+__pycache__/

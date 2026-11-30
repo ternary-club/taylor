@@ -52,8 +52,8 @@ static int in_memory(const tc_machine *m, int64_t address, int64_t trytes) {
     return address >= 0 && trytes <= m->size && address <= m->size - trytes;
 }
 
-static int bad_in(const tc_machine *m, int64_t address, int trytes) {
-    for (int i = 0; i < trytes; i++)
+static int bad_in(const tc_machine *m, int64_t address, int64_t trytes) {
+    for (int64_t i = 0; i < trytes; i++)
         if (m->mem[address + i] == TC_INVALID_TRYTE) return 1;
     return 0;
 }
@@ -215,9 +215,20 @@ static int64_t read_path(tc_machine *m, int64_t address, int64_t length, char *p
     return 0;
 }
 
-static void host_call(tc_machine *m, int64_t service, int64_t next) {
+static int arguments_read_invalid_tryte(const tc_machine *m, int64_t service, int64_t a, int64_t b, int64_t c) {
+    const tc_host *h = &m->host;
+    if (service == TC_SYS_OPEN) return h->open && b >= 0 && in_memory(m, a, b) && bad_in(m, a, b);
+    if (service == TC_SYS_WRITE) return h->write && c >= 0 && in_memory(m, b, c) && bad_in(m, b, c);
+    return 0;
+}
+
+void tc_host_call(tc_machine *m, int64_t service, int64_t next) {
     tc_host *h = &m->host;
     int64_t a = m->regs[0], b = m->regs[1], c = m->regs[2];
+    if (arguments_read_invalid_tryte(m, service, a, b, c)) {
+        fault(m, TC_FAULT_BADTRIT);
+        return;
+    }
     int64_t result = 0, error = 0;
     char text[4200];
     switch (service) {
@@ -242,6 +253,7 @@ static void host_call(tc_machine *m, int64_t service, int64_t next) {
                 result = 0;
                 error = E_EOF;
             }
+            result = tc_wrap(result, TC_WORD);
             break;
         case TC_SYS_READ_INT:
             if (!h->read_int)
@@ -250,6 +262,7 @@ static void host_call(tc_machine *m, int64_t service, int64_t next) {
                 result = 0;
                 error = E_EOF;
             }
+            result = tc_wrap(result, TC_WORD);
             break;
         case TC_SYS_OPEN:
             if (!h->open)
@@ -310,7 +323,7 @@ static void host_call(tc_machine *m, int64_t service, int64_t next) {
         default:
             error = E_UNKNOWN;
     }
-    tc_event ev = {(int)service, a, b, c, result, error};
+    tc_event ev = {service, a, b, c, result, error};
     if (h->event) h->event(h->ctx, &ev);
     if (service == TC_SYS_EXIT) {
         m->mode = TC_EXITED;
@@ -405,7 +418,7 @@ static void execute(tc_machine *m) {
             m->steps++;
             return;
         case TC_OP_SYS:
-            { host_call(m, imm, next); return; }
+            { tc_host_call(m, imm, next); return; }
         case TC_OP_JMP:
             { advance(m, next + imm); return; }
         case TC_OP_JSR:

@@ -34,6 +34,8 @@ jobs:
           node-version: 22
       - run: npm install -g @informalsystems/quint@0.35.0
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
+      - name: CLI and host boundary
+        run: python3 tests/cli.py
       - name: Replay model traces on TAYLOR
         run: python3 tests/model_replay.py 2000
       - uses: actions/checkout@v4
