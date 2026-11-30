@@ -82,16 +82,25 @@ def replay(trace_path, workdir):
     return None
 
 
+TRACES_PER_QUINT_RUN = 250
+
+
+def generate(traces, directory):
+    for batch in range(0, traces, TRACES_PER_QUINT_RUN):
+        count = min(TRACES_PER_QUINT_RUN, traces - batch)
+        out = directory / f"t_{batch:05d}_{{seq}}.itf.json"
+        subprocess.run(
+            ["quint", "run", str(ROOT / "spec" / "taylor.qnt"), "--max-samples", str(count), "--n-traces", str(count),
+             "--max-steps", "32", "--out-itf", str(out)],
+            check=True, stdout=subprocess.DEVNULL)
+    return sorted(directory.glob("t_*.itf.json"))
+
+
 def main():
     traces = int(sys.argv[1]) if len(sys.argv) > 1 else 200
     with tempfile.TemporaryDirectory() as tmp:
-        out = pathlib.Path(tmp) / "t_{seq}.itf.json"
-        subprocess.run(
-            ["quint", "run", str(ROOT / "spec" / "taylor.qnt"), "--max-samples", str(traces), "--n-traces", str(traces),
-             "--max-steps", "32", "--out-itf", str(out)],
-            check=True, stdout=subprocess.DEVNULL)
+        files = generate(traces, pathlib.Path(tmp))
         failures = 0
-        files = sorted(pathlib.Path(tmp).glob("t_*.itf.json"))
         for path in files:
             problem = replay(path, tmp)
             if problem:
