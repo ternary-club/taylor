@@ -1,0 +1,19 @@
+Start
+    3a = 0
+    CMPI 3a, 1
+    BRT <, Less
+    3a = 100
+Less
+    3a += 1
+    CMPI 3a, 1
+    BRT >=, Ge
+    3a = 200
+Ge
+    3a += 10
+    CMPI 3a, 11
+    BRT !=, End
+    JMPZ Eq
+    3a = 300
+Eq
+    3a += 100
+    HALT

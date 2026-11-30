@@ -1,0 +1,6 @@
+Start
+    LDI 1a, 9841
+    LDI 1b, 1
+    ADD 1a, 1b
+    ADC 1d, 1c
+    HALT

@@ -1,0 +1,910 @@
+{
+ "name": "TAYLOR",
+ "isaVersion": "1.0.0",
+ "trits": {
+  "values": [
+   -1,
+   0,
+   1
+  ],
+  "bct": {
+   "-1": "00",
+   "0": "01",
+   "1": "10"
+  },
+  "invalidPattern": "11"
+ },
+ "units": {
+  "trit": 1,
+  "trybble": 3,
+  "tryte": 9,
+  "word": 27,
+  "triple": 81
+ },
+ "instruction": {
+  "widthTrytes": 3,
+  "fields": [
+   {
+    "name": "opcode",
+    "trits": [
+     0,
+     3
+    ]
+   },
+   {
+    "name": "a",
+    "trits": [
+     4,
+     7
+    ]
+   },
+   {
+    "name": "b",
+    "trits": [
+     8,
+     11
+    ]
+   },
+   {
+    "name": "long",
+    "trits": [
+     12,
+     12
+    ]
+   },
+   {
+    "name": "short",
+    "trits": [
+     13,
+     26
+    ]
+   }
+  ]
+ },
+ "registerField": {
+  "row": {
+   "trits": [
+    0,
+    1
+   ],
+   "values": {
+    "a": -4,
+    "b": -3,
+    "c": -2,
+    "d": -1,
+    "e": 0,
+    "f": 1,
+    "g": 2,
+    "h": 3,
+    "i": 4
+   }
+  },
+  "view": {
+   "trits": [
+    2,
+    3
+   ],
+   "values": {
+    "none": 0,
+    "tryte": 1,
+    "double": 2,
+    "word": 3,
+    "triple": 4
+   }
+  },
+  "names": {
+   "tryte": "1{row}",
+   "double": "2{row}",
+   "word": "3{row}",
+   "triple": "9{row}"
+  },
+  "tripleRows": {
+   "a": "9a",
+   "d": "9b",
+   "g": "9c"
+  }
+ },
+ "conditionField": {
+  "value": {
+   "trits": [
+    0,
+    0
+   ]
+  },
+  "polarity": {
+   "trits": [
+    1,
+    1
+   ],
+   "values": {
+    "equal": 1,
+    "notEqual": -1
+   }
+  }
+ },
+ "conditionTable": [
+  {
+   "relation": "<",
+   "value": -1,
+   "polarity": 1
+  },
+  {
+   "relation": "=",
+   "value": 0,
+   "polarity": 1
+  },
+  {
+   "relation": ">",
+   "value": 1,
+   "polarity": 1
+  },
+  {
+   "relation": ">=",
+   "value": -1,
+   "polarity": -1
+  },
+  {
+   "relation": "<=",
+   "value": 1,
+   "polarity": -1
+  },
+  {
+   "relation": "!=",
+   "value": 0,
+   "polarity": -1
+  }
+ ],
+ "aliases": {
+  "AND": "MIN",
+  "OR": "MAX",
+  "NAND": "NMIN",
+  "NOR": "NMAX",
+  "NOT": "NEG",
+  "JMPN": {
+   "BRT": [
+    "<"
+   ]
+  },
+  "JMPZ": {
+   "BRT": [
+    "="
+   ]
+  },
+  "JMPP": {
+   "BRT": [
+    ">"
+   ]
+  }
+ },
+ "formats": {
+  "N": {
+   "operands": [],
+   "fields": {
+    "a": "zero",
+    "b": "zero",
+    "imm": "none"
+   }
+  },
+  "R": {
+   "operands": [
+    "a"
+   ],
+   "fields": {
+    "a": "register",
+    "b": "zero",
+    "imm": "none"
+   }
+  },
+  "RR": {
+   "operands": [
+    "a",
+    "b"
+   ],
+   "fields": {
+    "a": "register",
+    "b": "register",
+    "imm": "none"
+   }
+  },
+  "RI": {
+   "operands": [
+    "a",
+    "imm"
+   ],
+   "fields": {
+    "a": "register",
+    "b": "zero",
+    "imm": "value"
+   }
+  },
+  "RS": {
+   "operands": [
+    "a",
+    "imm"
+   ],
+   "fields": {
+    "a": "register",
+    "b": "zero",
+    "imm": "count"
+   }
+  },
+  "M": {
+   "operands": [
+    "a",
+    "b",
+    "imm"
+   ],
+   "fields": {
+    "a": "register",
+    "b": "register-or-none",
+    "imm": "value"
+   }
+  },
+  "J": {
+   "operands": [
+    "imm"
+   ],
+   "fields": {
+    "a": "zero",
+    "b": "zero",
+    "imm": "offset"
+   }
+  },
+  "BT": {
+   "operands": [
+    "cond",
+    "imm"
+   ],
+   "fields": {
+    "a": "condition",
+    "b": "zero",
+    "imm": "offset"
+   }
+  },
+  "B3": {
+   "operands": [
+    "imm"
+   ],
+   "fields": {
+    "a": "zero",
+    "b": "zero",
+    "imm": "three-offsets"
+   }
+  },
+  "S": {
+   "operands": [
+    "imm"
+   ],
+   "fields": {
+    "a": "zero",
+    "b": "zero",
+    "imm": "service"
+   }
+  }
+ },
+ "instructions": [
+  {
+   "opcode": 1,
+   "mnemonic": "NOP",
+   "format": "N",
+   "group": "control",
+   "effect": "Do nothing."
+  },
+  {
+   "opcode": 2,
+   "mnemonic": "HALT",
+   "format": "N",
+   "group": "control",
+   "effect": "Stop with exit status 0."
+  },
+  {
+   "opcode": 3,
+   "mnemonic": "SYS",
+   "format": "S",
+   "group": "control",
+   "effect": "Invoke host service imm. Arguments in 3a, 3b, 3c; result in 3a."
+  },
+  {
+   "opcode": 4,
+   "mnemonic": "JMP",
+   "format": "J",
+   "group": "control",
+   "effect": "Jump to next + imm."
+  },
+  {
+   "opcode": 5,
+   "mnemonic": "JSR",
+   "format": "J",
+   "group": "control",
+   "effect": "Push the address of the next instruction as a word, then jump to next + imm."
+  },
+  {
+   "opcode": 6,
+   "mnemonic": "RET",
+   "format": "N",
+   "group": "control",
+   "effect": "Pop a word and jump to it."
+  },
+  {
+   "opcode": 7,
+   "mnemonic": "JR",
+   "format": "R",
+   "group": "control",
+   "effect": "Jump to the address held in a (word view required)."
+  },
+  {
+   "opcode": 8,
+   "mnemonic": "BRT",
+   "format": "BT",
+   "group": "control",
+   "effect": "Branch to next + imm when the sign trit equals (or differs from) the condition trit."
+  },
+  {
+   "opcode": 9,
+   "mnemonic": "BR3",
+   "format": "B3",
+   "group": "control",
+   "effect": "Three-way branch on the sign trit: the long immediate holds the offsets for -, 0 and +."
+  },
+  {
+   "opcode": 10,
+   "mnemonic": "LD",
+   "format": "M",
+   "group": "memory",
+   "effect": "a := memory at (b or 0) + imm, width of a."
+  },
+  {
+   "opcode": 11,
+   "mnemonic": "ST",
+   "format": "M",
+   "group": "memory",
+   "effect": "memory at (b or 0) + imm := a, width of a."
+  },
+  {
+   "opcode": 12,
+   "mnemonic": "LDI",
+   "format": "RI",
+   "group": "move",
+   "effect": "a := imm."
+  },
+  {
+   "opcode": 13,
+   "mnemonic": "MOV",
+   "format": "RR",
+   "group": "move",
+   "effect": "a := b."
+  },
+  {
+   "opcode": 14,
+   "mnemonic": "PUSH",
+   "format": "R",
+   "group": "stack",
+   "effect": "Push a at its width."
+  },
+  {
+   "opcode": 15,
+   "mnemonic": "POP",
+   "format": "R",
+   "group": "stack",
+   "effect": "Pop into a at its width."
+  },
+  {
+   "opcode": 16,
+   "mnemonic": "ADD",
+   "format": "RR",
+   "group": "arithmetic",
+   "effect": "a := a + b."
+  },
+  {
+   "opcode": 17,
+   "mnemonic": "ADC",
+   "format": "RR",
+   "group": "arithmetic",
+   "effect": "a := a + b + carry."
+  },
+  {
+   "opcode": 18,
+   "mnemonic": "SUB",
+   "format": "RR",
+   "group": "arithmetic",
+   "effect": "a := a - b."
+  },
+  {
+   "opcode": 19,
+   "mnemonic": "SBC",
+   "format": "RR",
+   "group": "arithmetic",
+   "effect": "a := a - b + carry."
+  },
+  {
+   "opcode": 20,
+   "mnemonic": "MUL",
+   "format": "RR",
+   "group": "arithmetic",
+   "effect": "a := a * b."
+  },
+  {
+   "opcode": 21,
+   "mnemonic": "DIV",
+   "format": "RR",
+   "group": "arithmetic",
+   "effect": "a := a / b, truncated toward zero."
+  },
+  {
+   "opcode": 22,
+   "mnemonic": "MOD",
+   "format": "RR",
+   "group": "arithmetic",
+   "effect": "a := a - (a / b) * b, sign of the dividend."
+  },
+  {
+   "opcode": 23,
+   "mnemonic": "NEG",
+   "format": "R",
+   "group": "arithmetic",
+   "effect": "a := -a (also tritwise NOT)."
+  },
+  {
+   "opcode": 24,
+   "mnemonic": "INC",
+   "format": "R",
+   "group": "arithmetic",
+   "effect": "a := a + 1."
+  },
+  {
+   "opcode": 25,
+   "mnemonic": "DEC",
+   "format": "R",
+   "group": "arithmetic",
+   "effect": "a := a - 1."
+  },
+  {
+   "opcode": 26,
+   "mnemonic": "ADDI",
+   "format": "RI",
+   "group": "arithmetic",
+   "effect": "a := a + imm."
+  },
+  {
+   "opcode": 27,
+   "mnemonic": "CMP",
+   "format": "RR",
+   "group": "compare",
+   "effect": "sign := sign(a - b), exact."
+  },
+  {
+   "opcode": 28,
+   "mnemonic": "CMPI",
+   "format": "RI",
+   "group": "compare",
+   "effect": "sign := sign(a - imm), exact."
+  },
+  {
+   "opcode": 29,
+   "mnemonic": "SHL",
+   "format": "RS",
+   "group": "arithmetic",
+   "effect": "a := a * 3^imm."
+  },
+  {
+   "opcode": 30,
+   "mnemonic": "SHR",
+   "format": "RS",
+   "group": "arithmetic",
+   "effect": "a := a / 3^imm, rounded to nearest (drops low trits)."
+  },
+  {
+   "opcode": 31,
+   "mnemonic": "MIN",
+   "format": "RR",
+   "group": "tritwise",
+   "effect": "Per trit: min(x, y). Kleene AND.",
+   "truthTable": [
+    [
+     -1,
+     -1,
+     -1
+    ],
+    [
+     -1,
+     0,
+     0
+    ],
+    [
+     -1,
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "opcode": 32,
+   "mnemonic": "MAX",
+   "format": "RR",
+   "group": "tritwise",
+   "effect": "Per trit: max(x, y). Kleene OR.",
+   "truthTable": [
+    [
+     -1,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     1
+    ],
+    [
+     1,
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "opcode": 33,
+   "mnemonic": "NMIN",
+   "format": "RR",
+   "group": "tritwise",
+   "effect": "Per trit: -min(x, y). Kleene NAND.",
+   "truthTable": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     -1
+    ]
+   ]
+  },
+  {
+   "opcode": 34,
+   "mnemonic": "NMAX",
+   "format": "RR",
+   "group": "tritwise",
+   "effect": "Per trit: -max(x, y). Kleene NOR.",
+   "truthTable": [
+    [
+     1,
+     0,
+     -1
+    ],
+    [
+     0,
+     0,
+     -1
+    ],
+    [
+     -1,
+     -1,
+     -1
+    ]
+   ]
+  },
+  {
+   "opcode": 35,
+   "mnemonic": "XOR",
+   "format": "RR",
+   "group": "tritwise",
+   "effect": "Per trit: -(x * y). Kleene XOR.",
+   "truthTable": [
+    [
+     -1,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     -1
+    ]
+   ]
+  },
+  {
+   "opcode": 36,
+   "mnemonic": "SUM",
+   "format": "RR",
+   "group": "tritwise",
+   "effect": "Per trit: x + y modulo 3, balanced.",
+   "truthTable": [
+    [
+     1,
+     -1,
+     0
+    ],
+    [
+     -1,
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     -1
+    ]
+   ]
+  },
+  {
+   "opcode": 37,
+   "mnemonic": "CONS",
+   "format": "RR",
+   "group": "tritwise",
+   "effect": "Per trit: x when x = y, else 0 (consensus).",
+   "truthTable": [
+    [
+     -1,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "opcode": 38,
+   "mnemonic": "ANY",
+   "format": "RR",
+   "group": "tritwise",
+   "effect": "Per trit: sign(x + y) (accept anything).",
+   "truthTable": [
+    [
+     -1,
+     -1,
+     0
+    ],
+    [
+     -1,
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "opcode": 39,
+   "mnemonic": "ISF",
+   "format": "R",
+   "group": "tritwise",
+   "effect": "Per trit: + when x = -, else -.",
+   "truthTable": [
+    1,
+    -1,
+    -1
+   ]
+  },
+  {
+   "opcode": 40,
+   "mnemonic": "ISU",
+   "format": "R",
+   "group": "tritwise",
+   "effect": "Per trit: + when x = 0, else -.",
+   "truthTable": [
+    -1,
+    1,
+    -1
+   ]
+  },
+  {
+   "opcode": -1,
+   "mnemonic": "IST",
+   "format": "R",
+   "group": "tritwise",
+   "effect": "Per trit: + when x = +, else -.",
+   "truthTable": [
+    -1,
+    -1,
+    1
+   ]
+  },
+  {
+   "opcode": -2,
+   "mnemonic": "CLD",
+   "format": "R",
+   "group": "tritwise",
+   "effect": "Per trit: min(x, 0) (clamp down).",
+   "truthTable": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "opcode": -3,
+   "mnemonic": "CLU",
+   "format": "R",
+   "group": "tritwise",
+   "effect": "Per trit: max(x, 0) (clamp up).",
+   "truthTable": [
+    0,
+    0,
+    1
+   ]
+  }
+ ],
+ "faults": [
+  {
+   "code": 1,
+   "name": "ILLEGAL",
+   "when": "Unassigned opcode, a non-canonical field, or a malformed operand."
+  },
+  {
+   "code": 2,
+   "name": "BADTRIT",
+   "when": "An instruction or data read meets the invalid 11 pattern."
+  },
+  {
+   "code": 3,
+   "name": "MEMORY",
+   "when": "A fetch, load or store touches an address outside memory."
+  },
+  {
+   "code": 4,
+   "name": "DIVZERO",
+   "when": "DIV or MOD with a zero divisor."
+  },
+  {
+   "code": 5,
+   "name": "STACK",
+   "when": "A push below the stack limit or a pop above the top of memory."
+  },
+  {
+   "code": 6,
+   "name": "VERSION",
+   "when": "The program file needs a newer format or ISA major version."
+  },
+  {
+   "code": 7,
+   "name": "BUDGET",
+   "when": "The instruction budget is exhausted before the program stops."
+  }
+ ],
+ "hostCalls": [
+  {
+   "service": 0,
+   "name": "EXIT",
+   "args": [
+    "status"
+   ],
+   "result": "does not return"
+  },
+  {
+   "service": 1,
+   "name": "WRITE_INT",
+   "args": [
+    "value",
+    "format: 0 decimal, 1 balanced trits, 2 heptavintimal pattern"
+   ],
+   "result": "none"
+  },
+  {
+   "service": 2,
+   "name": "WRITE_CHAR",
+   "args": [
+    "code point"
+   ],
+   "result": "none"
+  },
+  {
+   "service": 3,
+   "name": "READ_CHAR",
+   "args": [],
+   "result": "code point"
+  },
+  {
+   "service": 4,
+   "name": "READ_INT",
+   "args": [],
+   "result": "value"
+  },
+  {
+   "service": 5,
+   "name": "OPEN",
+   "args": [
+    "path address",
+    "path length in trytes",
+    "mode: 0 read, 1 write"
+   ],
+   "result": "handle"
+  },
+  {
+   "service": 6,
+   "name": "READ",
+   "args": [
+    "handle",
+    "address",
+    "count"
+   ],
+   "result": "trytes read, one byte per tryte"
+  },
+  {
+   "service": 7,
+   "name": "WRITE",
+   "args": [
+    "handle",
+    "address",
+    "count"
+   ],
+   "result": "trytes written, one byte per tryte"
+  },
+  {
+   "service": 8,
+   "name": "CLOSE",
+   "args": [
+    "handle"
+   ],
+   "result": "none"
+  },
+  {
+   "service": 9,
+   "name": "TICKS",
+   "args": [],
+   "result": "instructions executed before this one"
+  }
+ ],
+ "hostErrors": {
+  "-1": "end of input",
+  "-2": "denied by host",
+  "-3": "unknown service",
+  "-4": "bad argument",
+  "-5": "input or output error"
+ },
+ "callingConvention": {
+  "arguments": [
+   "3a",
+   "3b",
+   "3c",
+   "3d"
+  ],
+  "result": "3a",
+  "calleeSaved": [
+   "e",
+   "f"
+  ],
+  "assemblerScratch": [
+   "g",
+   "h",
+   "i"
+  ],
+  "tripleScratch": "9c",
+  "stackPointer": "preserved"
+ },
+ "memory": {
+  "defaultSizeTrytes": 14348907,
+  "defaultSizeName": "3 metri"
+ },
+ "hostCallRegisters": {
+  "arguments": [
+   "3a",
+   "3b",
+   "3c"
+  ],
+  "result": "3a",
+  "error": "3b",
+  "rule": "On success 3b is 0 and 3a holds the result (0 when the service has none). On failure 3a is 0 and 3b holds a negative error code. The sign trit follows 3b."
+ }
+}

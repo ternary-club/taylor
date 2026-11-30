@@ -1,0 +1,10 @@
+Start
+    3a = 0
+    3b = 1
+Loop
+    3a += 3b
+    3b += 1
+    goto 3b <=> 100 ?
+        <= Loop
+        : Continue
+    3a = 3a

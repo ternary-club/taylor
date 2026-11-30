@@ -1,45 +1,41 @@
-# TAYLOR (**T**ern**A**r**Y** virtua**L** pr**O**cesso**R**)
+# TAYLOR
 
-## Operation codes with parameters
-0  **NOOP**
-<br> 1  **COMP**   addr
-<br> 2  **JUMP**   addr
-<br> 3  **JMPG**   addr
-<br> 4  **JMPL**   addr
-<br> 5  **JMPGE**   addr
-<br> 6  **JMPLE**   addr
-<br> 7  **JMPE**    addr
-<br> 8  **JMPN**    addr
-<br> 9  **STORE**   addr
-<br> A  **LOAD**    addr
-<br> B  **ADD**     addr
-<br> C  **SUB**     addr
-<br> D  **MUL**     addr
-<br> E  **DIV**     addr
-<br> F  **CALL**    int
-<br> G  **HALT**
+**The ternary virtual processor.** Part of [Ternary Club](https://ternary.cdias.dev).
 
-Folder scopes:
-<br> **driver**  = Code related to the communication of TAILOR and the amd64 binary physical processor.
-<br> **meta**    = Low-level code related to the virtual scope of this processor.
-<br> **mesa**    = Low-level code related to the physical scope of this processor.
-<br> **std**     = Code related to this implementation.
+TAYLOR (TernArY virtuaL prOcessoR) runs programs written for a balanced-ternary machine on an
+ordinary binary computer. It is for students, teachers and anyone curious about what computing looks
+like when every digit has three states instead of two.
 
-LOAD 7
-MATH 7
-STORE 7
-HALT
-1
+## Features
 
-10 4 11 4 9 4 13 1
+**Machine**
+- Balanced ternary throughout: trits, 9-trit trytes, 27-trit words and 81-trit triples.
+- Nine general registers you can address one tryte, two trytes, a word or a triple at a time.
+- 43 instructions, including Kleene three-valued logic, consensus and accept-anything operators,
+  and a native three-way branch.
+- Precise, named faults instead of silent corruption.
 
-00000000 00000100 01
-00000000 00000001 01
-00000000 00000100 10
-00000000 00000001 01
-00000000 00000100 00
-00000000 00000001 01
-00000000 00000101 01
-00000000 00000000 01
+**Running programs**
+- Runs `.ter` programs with configurable memory, instruction budget and host access.
+- Step traces, final-state dumps and a disassembler for learning and debugging.
+- Console input and output, and file access when you allow it.
 
-00000000 00000100 01000000 00000000 01010000 00000000 01001000 00000000 00000101 00000000 00000100 00000000 00000000 01010000 00000000 01010100 00000000 00000001
+**Specified and verified**
+- A complete machine contract with an executable formal model.
+- Every build is checked against thousands of model-generated programs and a shared conformance
+  corpus.
+
+## Parts
+
+| Part | What it is |
+|---|---|
+| `spec/` | The v1 machine contract, ISA definition and formal model |
+| `core/` | The ternary core library shared by every Ternary Club tool |
+| `cli/` | The `taylor` command |
+| `conformance/` | Programs and expected results every runtime must reproduce |
+
+## Status
+
+v1 in development on the `v1` branch.
+
+Building, testing and contributing: see [AGENTS.md](AGENTS.md).

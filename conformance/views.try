@@ -1,0 +1,11 @@
+Start
+    3a = 100000
+    1a = 0
+    3b = 3a
+    2c = 200000
+    3d = 2c
+    LDI 3g, 1
+    LDI 3h, 2
+    LDI 3i, 3
+    INC 9c
+    HALT

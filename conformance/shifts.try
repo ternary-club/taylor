@@ -1,0 +1,10 @@
+Start
+    3a = 5
+    SHL 3a, 2
+    3b = 5
+    SHR 3b, 1
+    3c = -5
+    SHR 3c, 1
+    3d = 4
+    SHR 3d, 1
+    HALT

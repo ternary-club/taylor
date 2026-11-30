@@ -1,0 +1,16 @@
+Start
+    3a = -12
+    3b = 0
+    call 1
+    3a = '\n'
+    call 2
+    3a = -12
+    3b = 1
+    call 1
+    3a = 'é'
+    call 2
+    3a = 13
+    3b = 2
+    call 1
+    3a = 3
+    call 0

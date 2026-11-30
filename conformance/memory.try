@@ -1,0 +1,16 @@
+word table[] = {10, 20, 30}
+tryte bytes[4]
+word counter = -3
+Start
+    3a = table[0] + table[2]
+    table[1] = 99
+    3b = table[1]
+    bytes[2] = 7
+    3c = bytes[2]
+    counter += 4
+    3d = counter
+    word[@counter] = 42
+    3e = counter
+    store 500 3e
+    load 1f 500
+    HALT

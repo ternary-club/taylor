@@ -1,0 +1,13 @@
+Start
+    3a = 5
+    gosub Square
+    3e = 3a
+    3a = 12
+    gosub Square
+    goto End
+Square
+    push 3b
+    3b = 3a
+    3a *= 3b
+    pop 3b
+    return

@@ -1,0 +1,12 @@
+Start
+    3a = 0bNNN000111
+    3b = 0bN01N01N01
+    1c = 1a & 1b
+    1d = 1a | 1b
+    1e = 1a ^ 1b
+    1f = 1a /+ 1b
+    MOV 3g, 3a
+    CONS 1g, 1b
+    MOV 3h, 3a
+    ANY 1h, 1b
+    HALT

@@ -1,0 +1,75 @@
+#include "ternary/isa.h"
+
+const tc_instr_info tc_isa[] = {
+    {1, "NOP", TC_FMT_N, 0, {{0}}, {0}},
+    {2, "HALT", TC_FMT_N, 0, {{0}}, {0}},
+    {3, "SYS", TC_FMT_S, 0, {{0}}, {0}},
+    {4, "JMP", TC_FMT_J, 0, {{0}}, {0}},
+    {5, "JSR", TC_FMT_J, 0, {{0}}, {0}},
+    {6, "RET", TC_FMT_N, 0, {{0}}, {0}},
+    {7, "JR", TC_FMT_R, 0, {{0}}, {0}},
+    {8, "BRT", TC_FMT_BT, 0, {{0}}, {0}},
+    {9, "BR3", TC_FMT_B3, 0, {{0}}, {0}},
+    {10, "LD", TC_FMT_M, 0, {{0}}, {0}},
+    {11, "ST", TC_FMT_M, 0, {{0}}, {0}},
+    {12, "LDI", TC_FMT_RI, 0, {{0}}, {0}},
+    {13, "MOV", TC_FMT_RR, 0, {{0}}, {0}},
+    {14, "PUSH", TC_FMT_R, 0, {{0}}, {0}},
+    {15, "POP", TC_FMT_R, 0, {{0}}, {0}},
+    {16, "ADD", TC_FMT_RR, 0, {{0}}, {0}},
+    {17, "ADC", TC_FMT_RR, 0, {{0}}, {0}},
+    {18, "SUB", TC_FMT_RR, 0, {{0}}, {0}},
+    {19, "SBC", TC_FMT_RR, 0, {{0}}, {0}},
+    {20, "MUL", TC_FMT_RR, 0, {{0}}, {0}},
+    {21, "DIV", TC_FMT_RR, 0, {{0}}, {0}},
+    {22, "MOD", TC_FMT_RR, 0, {{0}}, {0}},
+    {23, "NEG", TC_FMT_R, 0, {{0}}, {0}},
+    {24, "INC", TC_FMT_R, 0, {{0}}, {0}},
+    {25, "DEC", TC_FMT_R, 0, {{0}}, {0}},
+    {26, "ADDI", TC_FMT_RI, 0, {{0}}, {0}},
+    {27, "CMP", TC_FMT_RR, 0, {{0}}, {0}},
+    {28, "CMPI", TC_FMT_RI, 0, {{0}}, {0}},
+    {29, "SHL", TC_FMT_RS, 0, {{0}}, {0}},
+    {30, "SHR", TC_FMT_RS, 0, {{0}}, {0}},
+    {31, "MIN", TC_FMT_RR, 2, {{-1, -1, -1}, {-1, 0, 0}, {-1, 0, 1}}, {0}},
+    {32, "MAX", TC_FMT_RR, 2, {{-1, 0, 1}, {0, 0, 1}, {1, 1, 1}}, {0}},
+    {33, "NMIN", TC_FMT_RR, 2, {{1, 1, 1}, {1, 0, 0}, {1, 0, -1}}, {0}},
+    {34, "NMAX", TC_FMT_RR, 2, {{1, 0, -1}, {0, 0, -1}, {-1, -1, -1}}, {0}},
+    {35, "XOR", TC_FMT_RR, 2, {{-1, 0, 1}, {0, 0, 0}, {1, 0, -1}}, {0}},
+    {36, "SUM", TC_FMT_RR, 2, {{1, -1, 0}, {-1, 0, 1}, {0, 1, -1}}, {0}},
+    {37, "CONS", TC_FMT_RR, 2, {{-1, 0, 0}, {0, 0, 0}, {0, 0, 1}}, {0}},
+    {38, "ANY", TC_FMT_RR, 2, {{-1, -1, 0}, {-1, 0, 1}, {0, 1, 1}}, {0}},
+    {39, "ISF", TC_FMT_R, 1, {{0}}, {1, -1, -1}},
+    {40, "ISU", TC_FMT_R, 1, {{0}}, {-1, 1, -1}},
+    {-1, "IST", TC_FMT_R, 1, {{0}}, {-1, -1, 1}},
+    {-2, "CLD", TC_FMT_R, 1, {{0}}, {-1, 0, 0}},
+    {-3, "CLU", TC_FMT_R, 1, {{0}}, {0, 0, 1}},
+};
+
+const int tc_isa_count = 43;
+
+const char *const tc_fault_names[] = {
+    "NONE",
+    "ILLEGAL",
+    "BADTRIT",
+    "MEMORY",
+    "DIVZERO",
+    "STACK",
+    "VERSION",
+    "BUDGET",
+};
+
+const char *const tc_service_names[] = {
+    "EXIT",
+    "WRITE_INT",
+    "WRITE_CHAR",
+    "READ_CHAR",
+    "READ_INT",
+    "OPEN",
+    "READ",
+    "WRITE",
+    "CLOSE",
+    "TICKS",
+};
+
+const int tc_service_count = 10;

@@ -1,0 +1,11 @@
+Start
+    3a = 0
+    3b = 9
+    call 1
+    3c = 3b
+    call 77
+    3d = 3b
+    3a = 55296
+    call 2
+    3e = 3b
+    HALT

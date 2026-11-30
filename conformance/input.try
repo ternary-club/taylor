@@ -1,0 +1,8 @@
+Start
+    call 3
+    3e = 3a
+    call 4
+    3f = 3a
+    call 3
+    3g = 3b
+    HALT

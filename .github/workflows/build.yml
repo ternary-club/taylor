@@ -1,0 +1,49 @@
+name: build
+
+on:
+  push:
+    branches: [v1]
+  pull_request:
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generated ISA tables are current
+        run: python3 tools/gen_isa.py && git diff --exit-code core
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taylor-${{ matrix.os }}
+          path: |
+            build/taylor
+            build/Release/taylor.exe
+
+  conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g @informalsystems/quint@0.35.0
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
+      - name: Replay model traces on TAYLOR
+        run: python3 tests/model_replay.py 2000
+      - uses: actions/checkout@v4
+        with:
+          repository: ternary-club/terryc
+          ref: v1
+          path: terryc
+      - name: Build TERRYC against this TAYLOR
+        run: cmake -S terryc -B terryc/build -DFETCHCONTENT_SOURCE_DIR_TAYLOR=$PWD -DCMAKE_BUILD_TYPE=Release && cmake --build terryc/build
+      - name: Conformance corpus on TAYLOR
+        run: TERRYC=terryc/build/terryc python3 tests/conformance.py
+      - name: Conformance corpus on the model
+        run: TERRYC=terryc/build/terryc python3 tests/model_fixtures.py

@@ -1,0 +1,20 @@
+Start
+    3a = 10
+    gosub Fib
+    goto End
+Fib
+    CMPI 3a, 2
+    BRT <, Base
+    push 3e
+    push 3a
+    3a -= 1
+    gosub Fib
+    3e = 3a
+    pop 3a
+    3a -= 2
+    gosub Fib
+    3a += 3e
+    pop 3e
+    return
+Base
+    return

@@ -1,0 +1,31 @@
+name: spec
+
+on:
+  push:
+    branches: [v1]
+    paths: [spec/**, .github/workflows/spec.yml]
+  pull_request:
+    paths: [spec/**, .github/workflows/spec.yml]
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g @informalsystems/quint@0.35.0
+      - name: Generated tables are current
+        run: python3 spec/gen_isa_tables.py && git diff --exit-code spec/isa_tables.qnt
+      - run: quint typecheck spec/taylor.qnt
+      - run: quint test spec/taylor_test.qnt
+      - name: Invariants over random programs
+        run: quint run spec/taylor.qnt --invariant invariants --max-samples 20000 --max-steps 32
+      - name: Every outcome is reachable
+        run: |
+          for w in witnessNoExit witnessNoIllegal witnessNoDivZero witnessNoStack witnessNoMemory witnessNoBudget witnessNoHostEvent; do
+            if quint run spec/taylor.qnt --invariant "$w" --max-samples 20000 --max-steps 32 >/dev/null; then
+              echo "$w was never violated: outcome unreachable"; exit 1
+            fi
+          done

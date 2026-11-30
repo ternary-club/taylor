@@ -1,0 +1,86 @@
+#ifndef TERNARY_ISA_OPS_H
+#define TERNARY_ISA_OPS_H
+
+typedef enum {
+    TC_OP_NOP = 1,
+    TC_OP_HALT = 2,
+    TC_OP_SYS = 3,
+    TC_OP_JMP = 4,
+    TC_OP_JSR = 5,
+    TC_OP_RET = 6,
+    TC_OP_JR = 7,
+    TC_OP_BRT = 8,
+    TC_OP_BR3 = 9,
+    TC_OP_LD = 10,
+    TC_OP_ST = 11,
+    TC_OP_LDI = 12,
+    TC_OP_MOV = 13,
+    TC_OP_PUSH = 14,
+    TC_OP_POP = 15,
+    TC_OP_ADD = 16,
+    TC_OP_ADC = 17,
+    TC_OP_SUB = 18,
+    TC_OP_SBC = 19,
+    TC_OP_MUL = 20,
+    TC_OP_DIV = 21,
+    TC_OP_MOD = 22,
+    TC_OP_NEG = 23,
+    TC_OP_INC = 24,
+    TC_OP_DEC = 25,
+    TC_OP_ADDI = 26,
+    TC_OP_CMP = 27,
+    TC_OP_CMPI = 28,
+    TC_OP_SHL = 29,
+    TC_OP_SHR = 30,
+    TC_OP_MIN = 31,
+    TC_OP_MAX = 32,
+    TC_OP_NMIN = 33,
+    TC_OP_NMAX = 34,
+    TC_OP_XOR = 35,
+    TC_OP_SUM = 36,
+    TC_OP_CONS = 37,
+    TC_OP_ANY = 38,
+    TC_OP_ISF = 39,
+    TC_OP_ISU = 40,
+    TC_OP_IST = -1,
+    TC_OP_CLD = -2,
+    TC_OP_CLU = -3,
+} tc_opcode;
+
+typedef enum {
+    TC_FMT_N,
+    TC_FMT_R,
+    TC_FMT_RR,
+    TC_FMT_RI,
+    TC_FMT_RS,
+    TC_FMT_M,
+    TC_FMT_J,
+    TC_FMT_BT,
+    TC_FMT_B3,
+    TC_FMT_S,
+} tc_format;
+
+typedef enum {
+    TC_FAULT_ILLEGAL = 1,
+    TC_FAULT_BADTRIT = 2,
+    TC_FAULT_MEMORY = 3,
+    TC_FAULT_DIVZERO = 4,
+    TC_FAULT_STACK = 5,
+    TC_FAULT_VERSION = 6,
+    TC_FAULT_BUDGET = 7,
+} tc_fault;
+
+typedef enum {
+    TC_SYS_EXIT = 0,
+    TC_SYS_WRITE_INT = 1,
+    TC_SYS_WRITE_CHAR = 2,
+    TC_SYS_READ_CHAR = 3,
+    TC_SYS_READ_INT = 4,
+    TC_SYS_OPEN = 5,
+    TC_SYS_READ = 6,
+    TC_SYS_WRITE = 7,
+    TC_SYS_CLOSE = 8,
+    TC_SYS_TICKS = 9,
+} tc_service;
+
+#endif

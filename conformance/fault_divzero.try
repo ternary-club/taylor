@@ -1,0 +1,5 @@
+Start
+    3a = 5
+    3b = 0
+    DIV 3a, 3b
+    3a = 6
