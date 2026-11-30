@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [v1]
+    branches: [main]
     tags: ['v*']
   pull_request:
 
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ternary-club/terryc
-          ref: v1
+          ref: v1.0.0
           path: terryc
       - name: Build TERRYC against this TAYLOR
         run: cmake -S terryc -B terryc/build -DFETCHCONTENT_SOURCE_DIR_TAYLOR=$PWD -DCMAKE_BUILD_TYPE=Release && cmake --build terryc/build

@@ -46,10 +46,13 @@ python3 tests/cli.py                   # CLI flags, host input, file access and 
 Conformance expectations in `conformance/*.json` are written from the contract, never recorded from an
 implementation. CI runs model checks when `spec/` changes and everything else on every push.
 
-## Branching
+## Branching and releases
 
-All v1 work lives on the `v1` branch. Nothing merges into `main` until every Ternary Club repository's
-v1 work is done. Releases, image publishing and deploys happen only after that joint merge.
+`main` is the released line. Changes land through a branch and a pull request, and CI runs on pull
+requests and on `main`. A release is a `vX.Y.Z` tag on `main`. Sibling Ternary Club repositories are
+consumed at their release tags (currently `v1.0.0`).
+Pushing a tag builds the `taylor` binaries for Linux (x86-64, arm64), macOS (arm64) and Windows (x86-64)
+and publishes them as a GitHub release.
 
 ## Repository rules
 

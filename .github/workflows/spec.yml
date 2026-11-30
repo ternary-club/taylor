@@ -2,7 +2,7 @@ name: spec
 
 on:
   push:
-    branches: [v1]
+    branches: [main]
     paths: [spec/**, .github/workflows/spec.yml]
   pull_request:
     paths: [spec/**, .github/workflows/spec.yml]
