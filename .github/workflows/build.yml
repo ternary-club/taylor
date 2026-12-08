@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install -g @informalsystems/quint@0.35.0
+      - run: npm install -g everystate@0.4.6
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
       - name: CLI and host boundary
         run: python3 tests/cli.py

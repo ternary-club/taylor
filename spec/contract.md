@@ -7,9 +7,10 @@ programs (TERRYC, TRUMAN) conforms to it.
 | Part | File | Role |
 |---|---|---|
 | ISA definition | `isa.json` | Machine-readable source of truth: encodings, formats, truth tables, faults, host calls, calling convention. Generators read it. |
-| Formal model | `taylor.qnt` | Executable Quint model of the machine. Defines the meaning of every instruction. |
-| Model tests | `taylor_test.qnt` | Contract scenarios, exhaustive truth-table checks against `isa.json`, and a negative control. |
-| Generated tables | `isa_tables.qnt` | Produced from `isa.json` by `gen_isa_tables.py`. Never edited by hand. |
+| Formal model | `taylor.tla` | Executable TLA+ model of the machine. Defines the meaning of every instruction. Values are balanced trit sequences (`trits.tla`). |
+| Random programs | `random_programs.tla` | Runs random well-formed programs on the model, with its invariants and reachability witnesses (`witnesses/`). |
+| Model tests | `taylor_test.tla` | Contract scenarios, exhaustive truth-table checks against `isa.json`, and a negative control (`taylor_test_mutated_table.cfg`). |
+| Generated tables | `isa_tables.tla` | Produced from `isa.json` by `gen_isa_tables.py`. Never edited by hand. |
 
 When this prose and the model disagree, the model wins and the prose is fixed in the same change.
 
@@ -167,15 +168,25 @@ which faults only when read.
 
 ## Checking
 
+The model is checked with [everystate](https://github.com/mattzcarey/everystate) 0.4.6:
+
 ```sh
-quint typecheck spec/taylor.qnt
-quint test spec/taylor_test.qnt
-quint run spec/taylor.qnt --invariant invariants --max-samples 20000 --max-steps 32
+npm install -g everystate@0.4.6
+sh spec/check.sh
 ```
 
-`quint run` explores random well-formed programs. Each `witnessNo...` property must be violated by some
-run (`quint run --invariant witnessNoExit`, and so on), which shows that exits, every fault and host events
-are reachable, so the invariants don't pass vacuously. The model uses a small memory (81 or 243 trytes)
-and a model host that feeds a fixed input list and either denies file services (random runs) or allows
-them over an empty file system, where `OPEN` fails with `-5` and every handle is unknown (`-4`). Random
-runs start with one invalid tryte somewhere in the program image in some runs. Those are its bounds.
+`check.sh` asserts each exit status: `taylor_test.tla` passes (0) and its mutated truth table fails (12);
+`random_programs.tla` checks `invWellTyped`, `invStoppedIsAbsorbing` and `invFaultLeavesRegisters` over
+20,000 random programs (`-simulate num=20000 -seed 1 -depth 66`); and every `witnesses/witnessNo...cfg`
+must be violated (12) within the same sample, which shows that exits, every fault, host events and stopping
+are reachable, so the invariants don't pass vacuously. The program space cannot be enumerated (six
+instruction slots, each drawn from every opcode, register field, condition and immediate), so the check
+is a seeded random simulation: the program is drawn one field per step (33 steps), then executed for up
+to 32 steps. The model uses a small memory (81 or 243 trytes) and a model host that feeds a fixed input
+list and either denies file services (random runs) or allows them over an empty file system, where
+`OPEN` fails with `-5` and every handle is unknown (`-4`). Random runs start with one invalid tryte
+somewhere in the program image in some runs. Those are its bounds.
+
+`stepMachine` in `taylor.tla` is one instruction of the native `taylor run`; `tests/model_replay.py`
+replays everystate's simulated traces on it step by step and `tests/model_fixtures.py` runs the
+conformance corpus on the model.
