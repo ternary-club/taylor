@@ -1,4 +1,6 @@
+import concurrent.futures
 import json
+import os
 import pathlib
 import struct
 import subprocess
@@ -6,23 +8,33 @@ import sys
 import tempfile
 import zlib
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from tla_values import from_trits, parse  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+SPEC = ROOT / "spec"
 TAYLOR = ROOT / "build" / "taylor"
+DRAW_COUNT = 33
+DEPTH = 66
 FIELDS = ["step", "ip", "sp", "regs", "s", "c", "v", "mode", "fault", "exitStatus"]
 
 
-def value(x):
-    if isinstance(x, dict):
-        if "#bigint" in x:
-            return int(x["#bigint"])
-        if "#set" in x:
-            return [value(i) for i in x["#set"]]
-        if "#map" in x:
-            return {value(k): value(v) for k, v in x["#map"]}
-        return {k: value(v) for k, v in x.items()}
-    if isinstance(x, list):
-        return [value(i) for i in x]
-    return x
+def as_map(x):
+    return x if isinstance(x, dict) else {i + 1: v for i, v in enumerate(x)}
+
+
+def machine_of(text):
+    m = parse(text)
+    regs = as_map(m["regs"])
+    return {
+        **m,
+        "regs": [from_trits(regs[r]) for r in range(9)],
+        "ip": from_trits(m["ip"]),
+        "exitStatus": from_trits(m["exitStatus"]),
+        "mem": as_map(m["mem"]),
+        "input": [from_trits(v) for v in m["input"]],
+        "events": [{k: from_trits(v) if isinstance(v, list) else v for k, v in e.items()} for e in m["events"]],
+    }
 
 
 def digits(v, n):
@@ -49,8 +61,7 @@ def ter_bytes(trytes, entry):
     return body + struct.pack("<I", zlib.crc32(body))
 
 
-def replay(trace_path, workdir):
-    states = [value(s["machine"]) for s in json.loads(pathlib.Path(trace_path).read_text())["states"]]
+def replay(states, workdir):
     first = states[0]
     image = [None if a in first["bad"] else first["mem"].get(a, 0) for a in range(first["limit"])]
     program = pathlib.Path(workdir) / "program.ter"
@@ -82,32 +93,33 @@ def replay(trace_path, workdir):
     return None
 
 
-TRACES_PER_QUINT_RUN = 250
+def generate(seed):
+    result = subprocess.run(
+        ["everystate", "-simulate", "num=1", "-seed", str(seed), "-depth", str(DEPTH), "-json",
+         "-config", str(SPEC / "witnesses" / "witnessNoStop.cfg"), str(SPEC / "random_programs.tla")],
+        capture_output=True, text=True)
+    report = json.loads(result.stdout.strip().splitlines()[-1])
+    if result.returncode != 12 or report.get("name") != "witnessNoStop":
+        raise RuntimeError(f"seed {seed}: expected a stopped program, got {result.returncode} {report}")
+    return [machine_of(step["state"]["machine"]) for step in report["trace"]
+            if len(parse(step["state"]["draws"])) == DRAW_COUNT]
 
 
-def generate(traces, directory):
-    for batch in range(0, traces, TRACES_PER_QUINT_RUN):
-        count = min(TRACES_PER_QUINT_RUN, traces - batch)
-        out = directory / f"t_{batch:05d}_{{seq}}.itf.json"
-        subprocess.run(
-            ["quint", "run", str(ROOT / "spec" / "taylor.qnt"), "--max-samples", str(count), "--n-traces", str(count),
-             "--max-steps", "32", "--out-itf", str(out)],
-            check=True, stdout=subprocess.DEVNULL)
-    return sorted(directory.glob("t_*.itf.json"))
+def check(seed):
+    with tempfile.TemporaryDirectory() as tmp:
+        return seed, replay(generate(seed), tmp)
 
 
 def main():
     traces = int(sys.argv[1]) if len(sys.argv) > 1 else 200
-    with tempfile.TemporaryDirectory() as tmp:
-        files = generate(traces, pathlib.Path(tmp))
-        failures = 0
-        for path in files:
-            problem = replay(path, tmp)
-            if problem:
-                failures += 1
-                print(f"{path.name}: {problem}")
-        print(f"{len(files) - failures}/{len(files)} model traces replayed identically")
-        sys.exit(1 if failures or not files else 0)
+    jobs = int(os.environ.get("JOBS", os.cpu_count() or 1))
+    with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
+        results = list(pool.map(check, range(1, traces + 1)))
+    failures = [(seed, problem) for seed, problem in results if problem]
+    for seed, problem in failures:
+        print(f"seed {seed}: {problem}")
+    print(f"{traces - len(failures)}/{traces} model traces replayed identically")
+    sys.exit(1 if failures or not traces else 0)
 
 
 if __name__ == "__main__":

@@ -15,17 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install -g @informalsystems/quint@0.35.0
+      - run: npm install -g everystate@0.4.6
       - name: Generated tables are current
-        run: python3 spec/gen_isa_tables.py && git diff --exit-code spec/isa_tables.qnt
-      - run: quint typecheck spec/taylor.qnt
-      - run: quint test spec/taylor_test.qnt
-      - name: Invariants over random programs
-        run: quint run spec/taylor.qnt --invariant invariants --max-samples 20000 --max-steps 32
-      - name: Every outcome is reachable
-        run: |
-          for w in witnessNoExit witnessNoIllegal witnessNoBadTrit witnessNoDivZero witnessNoStack witnessNoMemory witnessNoBudget witnessNoHostEvent; do
-            if ! quint run spec/taylor.qnt --invariant "$w" --max-samples 20000 --max-steps 32 2>&1 | grep -q "Invariant violated"; then
-              echo "$w was never violated: outcome unreachable"; exit 1
-            fi
-          done
+        run: python3 spec/gen_isa_tables.py && git diff --exit-code spec/isa_tables.tla
+      - name: Scenarios, negative control, random programs and witnesses
+        run: sh spec/check.sh
